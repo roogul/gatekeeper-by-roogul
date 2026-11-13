@@ -1,0 +1,70 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = link.label %}
+{% set selectedSubnavItem = 'links' %}
+{% set crumbs = [{ label: 'Access links', url: url('gatekeeper/links') }] %}
+
+{% block actionButton %}
+<div class="flex">
+    {% if link.status == 'active' or link.status == 'used' %}
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('gatekeeper-by-roogul/links/revoke') }}
+            {{ redirectInput('gatekeeper/links/' ~ link.id) }}
+            {{ hiddenInput('id', link.id) }}
+            <button type="submit" class="btn" onclick="return confirm('Revoke this link? Anyone using it loses access straight away.')">Revoke</button>
+        </form>
+    {% endif %}
+    <form method="post" accept-charset="UTF-8">
+        {{ csrfInput() }}
+        {{ actionInput('gatekeeper-by-roogul/links/delete') }}
+        {{ hiddenInput('id', link.id) }}
+        <button type="submit" class="btn" onclick="return confirm('Delete this link and its history?')">Delete</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block content %}
+    {% if url %}
+        <div class="readable" style="margin-bottom: var(--xl);">
+            {{ forms.copytextField({
+                label: 'Link',
+                instructions: 'Copy it now. For security it’s only shown once — if you lose it, make a new link.',
+                value: url,
+            }) }}
+        </div>
+    {% endif %}
+
+    <dl class="meta" style="margin-bottom: var(--xl);">
+        <div class="data"><dt class="heading">Status</dt><dd class="value"><span class="status {{ link.statusColor }}"></span>{{ link.statusLabel }}</dd></div>
+        <div class="data"><dt class="heading">Access</dt><dd class="value">
+            {% set entry = link.getElement() %}
+            {% if entry %}<a href="{{ entry.cpEditUrl }}">{{ link.scopeLabel }}</a>{% else %}{{ link.scopeLabel }}{% endif %}
+        </dd></div>
+        <div class="data"><dt class="heading">Expires</dt><dd class="value">{{ link.expiryDate ? link.expiryDate|datetime('short') : 'Never' }}</dd></div>
+        <div class="data"><dt class="heading">Uses</dt><dd class="value">{{ link.uses }}{% if link.maxUses %} of {{ link.maxUses }}{% endif %}</dd></div>
+        <div class="data"><dt class="heading">Last used</dt><dd class="value">{{ link.lastUsedAt ? link.lastUsedAt|datetime('short') : '—' }}</dd></div>
+        <div class="data"><dt class="heading">Created</dt><dd class="value">{{ link.dateCreated|datetime('short') }}{% if link.createdBy %} · {{ link.createdBy.friendlyName }}{% endif %}</dd></div>
+        {% if link.revokedAt %}
+            <div class="data"><dt class="heading">Revoked</dt><dd class="value">{{ link.revokedAt|datetime('short') }}</dd></div>
+        {% endif %}
+    </dl>
+
+    <h2>Opened</h2>
+    {% if uses|length %}
+        <table class="data fullwidth">
+            <thead><tr><th>When</th>{% if logIps %}<th>IP</th><th>Browser</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for use in uses %}
+                    <tr>
+                        <td>{{ use.dateCreated|datetime('short') }}</td>
+                        {% if logIps %}<td>{{ use.ipAddress ?? '—' }}</td><td class="light">{{ use.userAgent ?? '—' }}</td>{% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="light">Not opened yet.</p>
+    {% endif %}
+{% endblock %}

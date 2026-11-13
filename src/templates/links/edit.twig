@@ -1,0 +1,83 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'New access link' %}
+{% set selectedSubnavItem = 'links' %}
+{% set fullPageForm = true %}
+{% set crumbs = [{ label: 'Access links', url: url('gatekeeper/links') }] %}
+
+{% set entry = link.scope == 'entry' ? link.getElement() : null %}
+{# Entry links are tied to one site. Open "New access link" from an entry's sidebar to share it on another site. #}
+{% set entrySiteId = entry.siteId ?? link.siteId ?? craft.app.sites.primarySite.id %}
+
+{% block content %}
+    {{ actionInput('gatekeeper-by-roogul/links/save') }}
+
+    {{ forms.textField({
+        first: true,
+        label: 'Label',
+        instructions: 'Who or what it’s for, e.g. “Acme sign-off – Jane”. Only you see this.',
+        name: 'label',
+        value: link.label,
+        errors: link.getErrors('label'),
+        required: true,
+        autofocus: true,
+    }) }}
+
+    {{ forms.radioGroupField({
+        label: 'Gives access to',
+        name: 'scope',
+        value: link.scope,
+        options: [
+            { label: 'The whole site', value: 'site' },
+            { label: 'One entry', value: 'entry' },
+        ],
+        toggle: true,
+        targetPrefix: '#scope-',
+    }) }}
+
+    <div id="scope-site" {% if link.scope != 'site' %}class="hidden"{% endif %}>
+        {% if siteOptions|length > 2 %}
+            {{ forms.selectField({
+                label: 'Site',
+                name: 'siteId',
+                value: link.siteId,
+                options: siteOptions,
+                errors: link.getErrors('siteId'),
+            }) }}
+        {% endif %}
+    </div>
+
+    <div id="scope-entry" {% if link.scope != 'entry' %}class="hidden"{% endif %}>
+        {{ forms.elementSelectField({
+            label: 'Entry',
+            instructions: 'Only this page will load. Links from it to other pages show the maintenance page.',
+            name: 'elementId',
+            elementType: 'craft\\elements\\Entry',
+            elements: entry ? [entry] : [],
+            single: true,
+            criteria: { status: 'live', uri: ':notempty:', siteId: entrySiteId },
+            errors: link.getErrors('elementId'),
+        }) }}
+        {{ hiddenInput('entrySiteId', entrySiteId) }}
+    </div>
+
+    {{ forms.selectField({
+        label: 'Expires after',
+        name: 'expiresIn',
+        value: expiresIn,
+        options: expiryOptions,
+        errors: link.getErrors('expiryDate'),
+    }) }}
+
+    {{ forms.textField({
+        label: 'Max uses',
+        instructions: 'How many times the link can be opened. Each browser that opens it uses one, then keeps access until the link expires. Leave blank for no limit.',
+        name: 'maxUses',
+        type: 'number',
+        min: 1,
+        size: 6,
+        value: link.maxUses,
+        errors: link.getErrors('maxUses'),
+    }) }}
+{% endblock %}

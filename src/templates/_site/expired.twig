@@ -1,0 +1,10 @@
+{# Shown for expired, revoked, used-up or unknown access links.
+   Variables: message, status (404 / 410 / 429), siteName #}
+{% extends '_gatekeeper/_layout' %}
+
+{% block title %}Link unavailable · {{ siteName }}{% endblock %}
+
+{% block content %}
+    <h1>{{ message }}</h1>
+    <p>If you still need access, ask whoever sent you the link for a new one.</p>
+{% endblock %}

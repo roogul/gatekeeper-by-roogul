@@ -1,0 +1,22 @@
+<fieldset class="gatekeeper-sidebar">
+    <legend class="h6">Access links</legend>
+    <div class="meta" style="padding: var(--s) var(--m);">
+        {% if links|length %}
+            <ul style="margin: 0 0 var(--s);">
+                {% for link in links %}
+                    <li style="margin-bottom: 4px;">
+                        <a href="{{ url('gatekeeper/links/' ~ link.id) }}">{{ link.label }}</a>
+                        <span class="light smalltext">
+                            · {{ link.expiryDate ? 'expires ' ~ link.expiryDate|date('j M') : 'no expiry' }}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="light smalltext" style="margin: 0 0 var(--s);">Share this entry with someone while the site is in maintenance.</p>
+        {% endif %}
+        <a class="btn small" href="{{ url('gatekeeper/links/new', { scope: 'entry', elementId: entry.id, siteId: entry.siteId }) }}" target="_blank">
+            New access link
+        </a>
+    </div>
+</fieldset>

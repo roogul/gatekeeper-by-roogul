@@ -1,0 +1,125 @@
+{% import '_includes/forms' as forms %}
+
+<h2>Pages</h2>
+
+{{ forms.autosuggestField({
+    label: 'Maintenance template',
+    instructions: 'A template in your site’s templates folder. Leave blank for the built-in page. Gets `message`, `retryAfter` and `siteName`.',
+    id: 'maintenanceTemplate',
+    name: 'maintenanceTemplate',
+    suggestions: craft.cp.getTemplateSuggestions(),
+    value: settings.maintenanceTemplate,
+    errors: settings.getErrors('maintenanceTemplate'),
+}) }}
+
+{{ forms.autosuggestField({
+    label: 'Expired link template',
+    instructions: 'Shown for expired, revoked, used-up or unknown links. Gets `message`, `status` and `siteName`.',
+    id: 'expiredTemplate',
+    name: 'expiredTemplate',
+    suggestions: craft.cp.getTemplateSuggestions(),
+    value: settings.expiredTemplate,
+    errors: settings.getErrors('expiredTemplate'),
+}) }}
+
+{{ forms.textField({
+    label: 'Maintenance path',
+    instructions: 'While maintenance is on, other URLs redirect here with a 302. The 503 page is only served at this path (default `/maintenance`), so uptime monitors checking normal pages don’t see a down status.',
+    name: 'maintenancePath',
+    value: settings.maintenancePath,
+    size: 20,
+    errors: settings.getErrors('maintenancePath'),
+    required: true,
+}) }}
+
+{{ forms.textField({
+    label: 'Retry-After (seconds)',
+    instructions: 'Tells search engines when to come back. 0 to leave the header off.',
+    name: 'retryAfter',
+    type: 'number',
+    min: 0,
+    size: 8,
+    value: settings.retryAfter,
+    errors: settings.getErrors('retryAfter'),
+}) }}
+
+<hr>
+<h2>Who gets through</h2>
+
+{{ forms.textareaField({
+    label: 'Allowed IP addresses',
+    instructions: 'One per line. Single addresses or CIDR ranges, IPv4 or IPv6 (e.g. `203.0.113.10`, `10.0.0.0/8`).',
+    name: 'allowedIps',
+    value: settings.allowedIps|join("\n"),
+    rows: 4,
+    class: 'code',
+    errors: settings.getErrors('allowedIps'),
+}) }}
+
+{{ forms.textareaField({
+    label: 'Public actions',
+    instructions: 'Controller actions anyone can reach during maintenance, one per line. Front-end login is here so people with the bypass permission can sign in.',
+    name: 'publicActions',
+    value: settings.publicActions|join("\n"),
+    rows: 6,
+    class: 'code',
+    errors: settings.getErrors('publicActions'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Link holders can use any action',
+    instructions: 'Lets people with an access link submit forms and hit AJAX endpoints. Each action still checks its own permissions.',
+    name: 'linkHoldersCanUseActions',
+    on: settings.linkHoldersCanUseActions,
+}) }}
+
+<hr>
+<h2>Access links</h2>
+
+{{ forms.textField({
+    label: 'Link path',
+    instructions: 'Links look like `' ~ siteUrl(settings.accessPath ~ '/…') ~ '`.',
+    name: 'accessPath',
+    value: settings.accessPath,
+    size: 20,
+    errors: settings.getErrors('accessPath'),
+    required: true,
+}) }}
+
+{{ forms.textField({
+    label: 'Default expiry (days)',
+    instructions: 'Pre-selected on new links. 0 for no expiry.',
+    name: 'defaultExpiryDays',
+    type: 'number',
+    min: 0,
+    size: 6,
+    value: settings.defaultExpiryDays,
+    errors: settings.getErrors('defaultExpiryDays'),
+}) }}
+
+{{ forms.textField({
+    label: 'Cookie name',
+    name: 'cookieName',
+    value: settings.cookieName,
+    size: 30,
+    errors: settings.getErrors('cookieName'),
+    required: true,
+}) }}
+
+{{ forms.textField({
+    label: 'Failed attempts per IP',
+    instructions: 'Unknown tokens allowed per IP every 10 minutes before /' ~ settings.accessPath ~ '/ starts refusing. 0 to turn off.',
+    name: 'maxFailedAttempts',
+    type: 'number',
+    min: 0,
+    size: 6,
+    value: settings.maxFailedAttempts,
+    errors: settings.getErrors('maxFailedAttempts'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Log IP address and browser',
+    instructions: 'Stored each time a link is opened. Off by default for GDPR.',
+    name: 'logIpAddresses',
+    on: settings.logIpAddresses,
+}) }}

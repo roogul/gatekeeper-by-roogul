@@ -1,0 +1,66 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Maintenance' %}
+{% set selectedSubnavItem = 'maintenance' %}
+{% set multiSite = sites|length > 1 %}
+
+{% block content %}
+    {% if forced %}
+        <div class="readable" style="margin-bottom: var(--l);">
+            <p class="warning with-icon">
+                Maintenance is forced <strong>{{ settings.forceMaintenance ? 'on' : 'off' }}</strong> for every site by
+                <code>forceMaintenance</code> in <code>config/gatekeeper-by-roogul.php</code>. The switches below are saved but have no effect until that’s removed.
+            </p>
+        </div>
+    {% endif %}
+
+    {% for row in sites %}
+        {% set site = row.site %}
+        <form method="post" accept-charset="UTF-8" class="gatekeeper-site" style="margin-bottom: var(--xl);">
+            {{ csrfInput() }}
+            {{ actionInput('gatekeeper-by-roogul/maintenance/save') }}
+            {{ redirectInput('gatekeeper') }}
+            {{ hiddenInput('siteIds[]', site.id) }}
+            {{ hiddenInput('enabled', row.enabled ? '0' : '1') }}
+
+            <h2>
+                <span class="status {{ row.enabled ? 'red' : 'green' }}"></span>
+                {{ multiSite ? site.name : 'Front end' }}
+                <span class="light" style="font-weight: normal;">· {{ row.enabled ? 'In maintenance' : 'Live' }}</span>
+            </h2>
+
+            {% if row.enabled and row.enabledAt %}
+                <p class="light">
+                    On since {{ row.enabledAt|datetime('short') }}{% if row.enabledBy %} · {{ row.enabledBy.friendlyName }}{% endif %}
+                </p>
+            {% endif %}
+
+            {{ forms.textareaField({
+                label: 'Message',
+                instructions: 'Shown on the maintenance page. Optional.',
+                name: 'message',
+                value: row.message,
+                rows: 2,
+            }) }}
+
+            <button type="submit" class="btn {{ row.enabled ? 'submit' : '' }}">
+                {{ row.enabled ? 'Take the site live' : 'Turn maintenance on' }}
+            </button>
+            {% if row.enabled %}
+                <button type="submit" class="btn" name="enabled" value="1">Update message</button>
+            {% endif %}
+        </form>
+    {% endfor %}
+
+    <hr>
+    <div class="readable">
+        <p class="light">
+            While maintenance is on, these people still see the site: anyone signed in with the
+            <em>Access the front end while maintenance mode is on</em> permission (admins always),
+            {% if settings.allowedIps|length %}visitors from {{ settings.allowedIps|length }} allowed IP {{ settings.allowedIps|length == 1 ? 'address' : 'addresses' }},{% endif %}
+            and anyone holding an <a href="{{ url('gatekeeper/links') }}">access link</a>.
+            Everyone else is redirected to <code>/{{ settings.maintenancePath|trim('/') }}</code> (503).
+        </p>
+    </div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'Access links' %}
+{% set selectedSubnavItem = 'links' %}
+
+{% block actionButton %}
+    <a href="{{ url('gatekeeper/links/new') }}" class="btn submit add icon">New link</a>
+{% endblock %}
+
+{% block content %}
+    {% if not maintenanceOn %}
+        <p class="notice with-icon" style="margin-bottom: var(--l);">
+            No site is in maintenance right now, so links aren’t needed — the site is open to everyone.
+            Links you make now will work as soon as maintenance goes on.
+        </p>
+    {% endif %}
+
+    {% if links|length %}
+        <div class="tableview">
+            <table class="data fullwidth">
+                <thead>
+                    <tr>
+                        <th scope="col">Label</th>
+                        <th scope="col">Access</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Expires</th>
+                        <th scope="col">Uses</th>
+                        <th scope="col">Last used</th>
+                        <th scope="col">Created by</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for link in links %}
+                        <tr>
+                            <th scope="row"><a href="{{ url('gatekeeper/links/' ~ link.id) }}">{{ link.label }}</a></th>
+                            <td>{{ link.scopeLabel }}</td>
+                            <td><span class="status {{ link.statusColor }}"></span>{{ link.statusLabel }}</td>
+                            <td>{{ link.expiryDate ? link.expiryDate|datetime('short') : '—' }}</td>
+                            <td>{{ link.uses }}{% if link.maxUses %} / {{ link.maxUses }}{% endif %}</td>
+                            <td>{{ link.lastUsedAt ? link.lastUsedAt|timestamp('short') : '—' }}</td>
+                            <td>{{ link.createdBy.friendlyName ?? '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="zilch">
+            <p>No access links yet.</p>
+        </div>
+    {% endif %}
+{% endblock %}
