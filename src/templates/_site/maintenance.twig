@@ -2,9 +2,9 @@
    Variables: message, retryAfter (seconds), siteName #}
 {% extends '_gatekeeper/_layout' %}
 
-{% block title %}Down for maintenance · {{ siteName }}{% endblock %}
+{% block title %}We’ll be back shortly · {{ siteName }}{% endblock %}
 
 {% block content %}
-    <h1>We’ll be back shortly.</h1>
-    <p>{{ message ? message|nl2br : 'The site is down for planned maintenance.' }}</p>
+    <h1 class="gk-heading">We’ll be back shortly.</h1>
+    <p class="gk-lede">{{ message ? message|nl2br : 'The site is down for planned maintenance.' }}</p>
 {% endblock %}
