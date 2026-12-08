@@ -60,7 +60,8 @@
             <em>Access the front end while maintenance mode is on</em> permission (admins always),
             {% if settings.allowedIps|length %}visitors from {{ settings.allowedIps|length }} allowed IP {{ settings.allowedIps|length == 1 ? 'address' : 'addresses' }},{% endif %}
             and anyone holding an <a href="{{ url('gatekeeper/links') }}">access link</a>.
-            Everyone else is redirected to <code>/{{ settings.maintenancePath|trim('/') }}</code> (503).
+            Everyone else is redirected to <code>/{{ settings.maintenancePath|trim('/') }}</code>
+            ({{ settings.maintenanceStatusCode }}).
         </p>
     </div>
 {% endblock %}

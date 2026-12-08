@@ -48,6 +48,7 @@ class Gate extends Component
             $this->userCanBypass() ||
             $this->ipIsAllowed() ||
             $this->isPublicAction() ||
+            $this->isMcpRequest() ||
             $this->hasValidCraftToken()
         ) {
             return;
@@ -190,6 +191,36 @@ class Gate extends Component
     }
 
     /**
+     * Craft's authenticated MCP server. Its route only counts when the request
+     * sends credentials, so the public MCP server (which shares the same path
+     * when enabled) stays behind the maintenance page.
+     */
+    private function isMcpRequest(): bool
+    {
+        if (!Plugin::getInstance()->getSettings()->allowMcp) {
+            return false;
+        }
+
+        $request = Craft::$app->getRequest();
+        if ($request->getIsConsoleRequest() || $request->getIsCpRequest() || !Craft::$app->has('mcp')) {
+            return false;
+        }
+
+        $mcp = Craft::$app->get('mcp')->getSettings();
+        if (!$mcp->enabled) {
+            return false;
+        }
+
+        $path = trim($request->getPathInfo(), '/');
+
+        if ($path === trim($mcp->authorizationRoute, '/')) {
+            return true;
+        }
+
+        return $path === trim($mcp->route, '/') && $request->getHeaders()->has('Authorization');
+    }
+
+    /**
      * Craft's own tokens (CP preview, Live Preview). The request resolves and
      * validates these once, so don't look them up again — that would spend
      * another use of a usage-limited token.
@@ -237,25 +268,30 @@ class Gate extends Component
         $response = Craft::$app->getResponse();
         $message = $plugin->maintenance->getMessage();
 
-        // HTML visitors land on one URL. Everything else redirects there so
-        // uptime checks on normal pages see a 302 instead of a 503.
+        // HTML visitors land on one URL. Everything else redirects there.
+        // The maintenance page itself defaults to 200 so monitors that follow
+        // the redirect don't treat the site as down.
         if (!$request->getAcceptsJson() && !$this->isMaintenancePath()) {
             $response->redirect(UrlHelper::siteUrl(trim($settings->maintenancePath, '/')), 302);
             Craft::$app->end(0, $response);
         }
 
-        $response->setStatusCode(503);
-        if ($settings->retryAfter > 0) {
-            $response->getHeaders()->set('Retry-After', (string)$settings->retryAfter);
-        }
-
         if ($request->getAcceptsJson()) {
+            $response->setStatusCode(503);
+            if ($settings->retryAfter > 0) {
+                $response->getHeaders()->set('Retry-After', (string)$settings->retryAfter);
+            }
             $response->format = Response::FORMAT_JSON;
             $response->data = [
                 'success' => false,
                 'message' => $message ?: 'This site is down for maintenance.',
             ];
         } else {
+            $status = $settings->maintenanceStatusCode === 503 ? 503 : 200;
+            $response->setStatusCode($status);
+            if ($status === 503 && $settings->retryAfter > 0) {
+                $response->getHeaders()->set('Retry-After', (string)$settings->retryAfter);
+            }
             $response->format = Response::FORMAT_HTML;
             $response->data = $this->render($settings->maintenanceTemplate, '_gatekeeper/maintenance', [
                 'message' => $message,

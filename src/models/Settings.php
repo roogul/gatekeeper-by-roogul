@@ -28,11 +28,18 @@ class Settings extends Model
 
     /**
      * Front-end path that serves the maintenance page while the site is closed.
-     * Other URLs redirect here (302) so uptime monitors don't see a 503 on every page.
+     * Other URLs redirect here (302).
      */
     public string $maintenancePath = 'maintenance';
 
-    /** Seconds sent in the Retry-After header of the 503. */
+    /**
+     * HTTP status for the HTML maintenance page. Defaults to 200 so uptime
+     * monitors that follow the redirect don't treat the site as down. Use 503
+     * when you want search engines to treat the outage as temporary.
+     */
+    public int $maintenanceStatusCode = 200;
+
+    /** Seconds sent in the Retry-After header when the status is 503. */
     public int $retryAfter = 3600;
 
     /** IPs or CIDR ranges (v4 or v6) that bypass maintenance mode. */
@@ -67,6 +74,14 @@ class Settings extends Model
      */
     public bool $linkHoldersCanUseActions = true;
 
+    /**
+     * Let Craft's authenticated MCP server through while maintenance is on.
+     * Requests to its route need credentials (an Authorization header), and its
+     * auth route is always reachable so OAuth clients can connect. MCP still checks
+     * each request itself. The public MCP server stays behind the maintenance page.
+     */
+    public bool $allowMcp = true;
+
     /** Store the IP address and user agent when a link is opened. */
     public bool $logIpAddresses = false;
 
@@ -89,12 +104,13 @@ class Settings extends Model
     {
         return [
             [['retryAfter', 'defaultExpiryDays', 'maxFailedAttempts'], 'integer', 'min' => 0],
+            [['maintenanceStatusCode'], 'in', 'range' => [200, 503]],
             [['accessPath', 'maintenancePath', 'cookieName'], 'required'],
             [['accessPath', 'maintenancePath'], 'match', 'pattern' => '/^[a-z0-9\-_\/]+$/i'],
             [['cookieName'], 'match', 'pattern' => '/^[a-z0-9_\-]+$/i'],
             [['maintenanceTemplate', 'expiredTemplate'], 'string'],
             [['allowedIps', 'publicActions'], 'each', 'rule' => ['string']],
-            [['linkHoldersCanUseActions', 'logIpAddresses'], 'boolean'],
+            [['linkHoldersCanUseActions', 'logIpAddresses', 'allowMcp'], 'boolean'],
             [['forceMaintenance'], 'boolean', 'skipOnEmpty' => true],
             [['maintenancePath'], 'validateMaintenancePath'],
         ];

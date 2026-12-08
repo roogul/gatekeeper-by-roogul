@@ -12,8 +12,10 @@ return [
     // 'forceMaintenance' => App::env('GATEKEEPER_MAINTENANCE'),
 
     // 'allowedIps' => ['203.0.113.10', '10.0.0.0/8'],
-    // 'retryAfter' => 1800,
+    // 'allowMcp' => true,
     // 'maintenancePath' => 'maintenance',
+    // 'maintenanceStatusCode' => 200, // or 503 for search engines
+    // 'retryAfter' => 1800,
     // 'maintenanceTemplate' => '_maintenance',
     // 'logIpAddresses' => false,
 ];

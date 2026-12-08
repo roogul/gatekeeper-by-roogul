@@ -2,7 +2,7 @@
 
 Maintenance mode for Craft CMS 5, plus expiring access links so people outside the studio can still see the site, or a single entry, while it's closed.
 
-- **Maintenance is per site.** Switch it on in the CP, from the command line or through an env var. Visitors are redirected to `/maintenance` (configurable), which returns a 503 with `Retry-After`.
+- **Maintenance is per site.** Switch it on in the CP, from the command line or through an env var. Visitors are redirected to `/maintenance` (configurable). The page returns 200 by default so uptime monitors aren’t tripped; optionally 503 with `Retry-After` for search engines.
 - **The state lives in the database, not project config.** You can toggle it on production with `allowAdminChanges` off.
 - **Access links open the whole site or one entry.** Each link has a label, an expiry and an optional max-uses limit, and you can revoke it at any time.
 - **Tokens are hashed.** The link is shown once when it's created and can't be recovered after that.
@@ -31,9 +31,10 @@ While it's on, these get through:
 | Allowed IPs | Settings → *Allowed IP addresses*. Single IPs or CIDR, v4 or v6 |
 | Access link holders | See below |
 | Craft preview tokens | Live Preview and CP previews keep working |
+| Craft MCP (authenticated server) | Requests to the MCP route with an `Authorization` header, and its auth route. The public MCP server stays behind the maintenance page. Toggle with *Allow Craft MCP* |
 | Public actions | Login, password reset, `assets/generate-transform`, `app/health-check` (editable) |
 
-Everyone else is redirected (302) to the maintenance path (default `/maintenance`), which serves your maintenance template — or the built-in page — as a 503 with `Retry-After`. Other front-end URLs stay free of that 503, so uptime monitors checking the homepage don’t treat the site as down. JSON requests still get `{ success: false, message }` with a 503 and no redirect.
+Everyone else is redirected (302) to the maintenance path (default `/maintenance`), which serves your maintenance template — or the built-in page. The page returns **200** by default so uptime monitors that follow the redirect (Oh Dear, Pingdom, etc.) don’t mark the site as down. Switch **Maintenance page status** to 503 if you want search engines to treat the outage as temporary (`Retry-After` is sent only with 503). JSON requests still get `{ success: false, message }` with a 503 and no redirect.
 
 ### Command line
 

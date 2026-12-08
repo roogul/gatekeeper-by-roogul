@@ -24,7 +24,7 @@
 
 {{ forms.textField({
     label: 'Maintenance path',
-    instructions: 'While maintenance is on, other URLs redirect here with a 302. The 503 page is only served at this path (default `/maintenance`), so uptime monitors checking normal pages don’t see a down status.',
+    instructions: 'While maintenance is on, other URLs redirect here with a 302. Default `/maintenance`.',
     name: 'maintenancePath',
     value: settings.maintenancePath,
     size: 20,
@@ -32,9 +32,21 @@
     required: true,
 }) }}
 
+{{ forms.selectField({
+    label: 'Maintenance page status',
+    instructions: 'HTTP status for the HTML maintenance page. Use 200 so uptime monitors that follow the redirect (Oh Dear, Pingdom, etc.) don’t mark the site as down. Use 503 to tell search engines the outage is temporary.',
+    name: 'maintenanceStatusCode',
+    options: [
+        { label: '200 OK (recommended for monitors)', value: 200 },
+        { label: '503 Service Unavailable (for search engines)', value: 503 },
+    ],
+    value: settings.maintenanceStatusCode,
+    errors: settings.getErrors('maintenanceStatusCode'),
+}) }}
+
 {{ forms.textField({
     label: 'Retry-After (seconds)',
-    instructions: 'Tells search engines when to come back. 0 to leave the header off.',
+    instructions: 'Sent with a 503 response to tell search engines when to come back. Ignored when the status is 200. 0 to leave the header off.',
     name: 'retryAfter',
     type: 'number',
     min: 0,
@@ -64,6 +76,13 @@
     rows: 6,
     class: 'code',
     errors: settings.getErrors('publicActions'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Allow Craft MCP',
+    instructions: 'Lets the authenticated MCP server through during maintenance. Requests to the MCP route need credentials. The public MCP server stays behind the maintenance page.',
+    name: 'allowMcp',
+    on: settings.allowMcp,
 }) }}
 
 {{ forms.lightswitchField({
